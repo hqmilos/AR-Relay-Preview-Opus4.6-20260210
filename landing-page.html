@@ -1,0 +1,2134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AR Relay — See Your Receivables Clearly in 30 Seconds</title>
+  <meta name="description" content="Upload your QuickBooks aging report and get instant A/R insights. Purpose-built for cannabis brands by Headquarters (HQ).">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=General+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* ========================================
+       CSS CUSTOM PROPERTIES
+       ======================================== */
+    :root {
+      /* Backgrounds */
+      --bg-deep: #06060B;
+      --bg-primary: #0A0A12;
+      --bg-elevated: #111119;
+      --bg-card: #16161F;
+      --bg-card-hover: #1C1C27;
+      
+      /* Aging bucket spectrum */
+      --color-current: #34D399;
+      --color-current-glow: rgba(52, 211, 153, 0.15);
+      --color-1-30: #A3E635;
+      --color-31-60: #FACC15;
+      --color-61-90: #FB923C;
+      --color-over-90: #F43F5E;
+      --color-over-90-glow: rgba(244, 63, 94, 0.15);
+      
+      /* Text */
+      --text-primary: #EDEAE5;
+      --text-secondary: #9B97A0;
+      --text-tertiary: #5E5A66;
+      --text-accent: #34D399;
+      
+      /* Borders */
+      --border-subtle: rgba(255, 255, 255, 0.06);
+      --border-medium: rgba(255, 255, 255, 0.1);
+      
+      /* Typography */
+      --font-display: 'Instrument Serif', Georgia, serif;
+      --font-body: 'General Sans', -apple-system, sans-serif;
+      
+      /* Spacing */
+      --section-padding: clamp(80px, 12vw, 160px);
+      --container-max: 1200px;
+    }
+
+    /* ========================================
+       RESET & BASE
+       ======================================== */
+    *, *::before, *::after {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+      font-family: var(--font-body);
+      background: var(--bg-deep);
+      color: var(--text-primary);
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    ::selection {
+      background: rgba(52, 211, 153, 0.3);
+      color: #fff;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    img {
+      max-width: 100%;
+      display: block;
+    }
+
+    /* ========================================
+       UTILITY
+       ======================================== */
+    .container {
+      max-width: var(--container-max);
+      margin: 0 auto;
+      padding: 0 clamp(20px, 4vw, 48px);
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+    }
+
+    /* ========================================
+       NOISE TEXTURE OVERLAY
+       ======================================== */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+      background-repeat: repeat;
+      background-size: 256px;
+      pointer-events: none;
+      z-index: 9999;
+    }
+
+    /* ========================================
+       ANIMATED GRADIENT ORB (BACKGROUND)
+       ======================================== */
+    .gradient-orb {
+      position: fixed;
+      width: 800px;
+      height: 800px;
+      border-radius: 50%;
+      filter: blur(120px);
+      opacity: 0.07;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .gradient-orb--green {
+      background: radial-gradient(circle, var(--color-current), transparent 70%);
+      top: -200px;
+      right: -200px;
+      animation: orbFloat1 20s ease-in-out infinite;
+    }
+
+    .gradient-orb--rose {
+      background: radial-gradient(circle, var(--color-over-90), transparent 70%);
+      bottom: 20%;
+      left: -300px;
+      animation: orbFloat2 25s ease-in-out infinite;
+    }
+
+    @keyframes orbFloat1 {
+      0%, 100% { transform: translate(0, 0); }
+      50% { transform: translate(-80px, 60px); }
+    }
+
+    @keyframes orbFloat2 {
+      0%, 100% { transform: translate(0, 0); }
+      50% { transform: translate(60px, -80px); }
+    }
+
+    /* ========================================
+       SCROLL-TRIGGERED ANIMATIONS
+       ======================================== */
+    .reveal {
+      opacity: 0;
+      transform: translateY(40px);
+      transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1),
+                  transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .reveal-delay-1 { transition-delay: 0.1s; }
+    .reveal-delay-2 { transition-delay: 0.2s; }
+    .reveal-delay-3 { transition-delay: 0.3s; }
+    .reveal-delay-4 { transition-delay: 0.4s; }
+    .reveal-delay-5 { transition-delay: 0.5s; }
+    .reveal-delay-6 { transition-delay: 0.6s; }
+
+    /* ========================================
+       NAVIGATION
+       ======================================== */
+    .nav {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 1000;
+      padding: 20px 0;
+      transition: background 0.4s, backdrop-filter 0.4s, padding 0.4s;
+    }
+
+    .nav.scrolled {
+      background: rgba(6, 6, 11, 0.85);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 14px 0;
+    }
+
+    .nav__inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .nav__brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .nav__logo {
+      width: 36px;
+      height: 36px;
+      background: linear-gradient(135deg, var(--color-current), var(--color-1-30));
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-display);
+      font-size: 18px;
+      color: var(--bg-deep);
+      font-weight: 700;
+    }
+
+    .nav__name {
+      font-family: var(--font-display);
+      font-size: 22px;
+      letter-spacing: -0.02em;
+    }
+
+    .nav__name span {
+      color: var(--text-secondary);
+      font-style: italic;
+    }
+
+    .nav__links {
+      display: flex;
+      align-items: center;
+      gap: 36px;
+      list-style: none;
+    }
+
+    .nav__link {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      letter-spacing: 0.02em;
+      transition: color 0.3s;
+    }
+
+    .nav__link:hover {
+      color: var(--text-primary);
+    }
+
+    .nav__cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 24px;
+      background: var(--color-current);
+      color: var(--bg-deep);
+      font-weight: 600;
+      font-size: 14px;
+      border-radius: 100px;
+      letter-spacing: 0.01em;
+      transition: transform 0.3s, box-shadow 0.3s;
+    }
+
+    .nav__cta:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 30px rgba(52, 211, 153, 0.25);
+    }
+
+    /* ========================================
+       HERO SECTION
+       ======================================== */
+    .hero {
+      position: relative;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      padding: 120px 0 80px;
+      overflow: hidden;
+    }
+
+    .hero__grid-bg {
+      position: absolute;
+      inset: 0;
+      background-image: 
+        linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
+      background-size: 60px 60px;
+      mask-image: radial-gradient(ellipse 70% 60% at 50% 40%, black 20%, transparent 70%);
+      -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 40%, black 20%, transparent 70%);
+    }
+
+    .hero__content {
+      position: relative;
+      z-index: 2;
+      text-align: center;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    .hero__badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 16px 6px 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-medium);
+      border-radius: 100px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      margin-bottom: 32px;
+      animation: fadeInDown 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.2s both;
+    }
+
+    .hero__badge-dot {
+      width: 8px;
+      height: 8px;
+      background: var(--color-current);
+      border-radius: 50%;
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.4); }
+      50% { opacity: 0.8; box-shadow: 0 0 0 6px rgba(52, 211, 153, 0); }
+    }
+
+    @keyframes fadeInDown {
+      from { opacity: 0; transform: translateY(-20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .hero__title {
+      font-family: var(--font-display);
+      font-size: clamp(48px, 7.5vw, 88px);
+      line-height: 1.05;
+      letter-spacing: -0.03em;
+      margin-bottom: 28px;
+      animation: fadeInUp 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.4s both;
+    }
+
+    .hero__title em {
+      font-style: italic;
+      background: linear-gradient(135deg, var(--color-current), var(--color-1-30));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(30px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .hero__subtitle {
+      font-size: clamp(17px, 2vw, 20px);
+      color: var(--text-secondary);
+      max-width: 620px;
+      margin: 0 auto 44px;
+      line-height: 1.65;
+      animation: fadeInUp 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.55s both;
+    }
+
+    .hero__actions {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      animation: fadeInUp 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.7s both;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 16px 32px;
+      font-family: var(--font-body);
+      font-size: 15px;
+      font-weight: 600;
+      border: none;
+      border-radius: 100px;
+      cursor: pointer;
+      transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+      letter-spacing: 0.01em;
+    }
+
+    .btn--primary {
+      background: var(--color-current);
+      color: var(--bg-deep);
+      box-shadow: 0 0 0 0 rgba(52, 211, 153, 0);
+    }
+
+    .btn--primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 40px rgba(52, 211, 153, 0.3);
+    }
+
+    .btn--primary:active {
+      transform: translateY(0);
+    }
+
+    .btn--ghost {
+      background: transparent;
+      color: var(--text-primary);
+      border: 1px solid var(--border-medium);
+    }
+
+    .btn--ghost:hover {
+      background: var(--bg-card);
+      border-color: rgba(255,255,255,0.15);
+      transform: translateY(-2px);
+    }
+
+    .btn__arrow {
+      transition: transform 0.3s;
+    }
+
+    .btn:hover .btn__arrow {
+      transform: translateX(3px);
+    }
+
+    /* Hero dashboard mockup */
+    .hero__visual {
+      position: relative;
+      margin-top: 72px;
+      animation: fadeInUp 1s cubic-bezier(0.16, 1, 0.3, 1) 0.9s both;
+    }
+
+    .hero__dashboard {
+      position: relative;
+      background: var(--bg-primary);
+      border: 1px solid var(--border-medium);
+      border-radius: 16px;
+      padding: 32px;
+      overflow: hidden;
+    }
+
+    .hero__dashboard::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 200px;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--color-current), transparent);
+    }
+
+    /* Summary cards inside hero mock */
+    .mock-cards {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .mock-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 16px 14px;
+      text-align: left;
+      opacity: 0;
+      transform: translateY(12px);
+      animation: cardReveal 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .mock-card:nth-child(1) { animation-delay: 1.2s; }
+    .mock-card:nth-child(2) { animation-delay: 1.35s; }
+    .mock-card:nth-child(3) { animation-delay: 1.5s; }
+    .mock-card:nth-child(4) { animation-delay: 1.65s; }
+    .mock-card:nth-child(5) { animation-delay: 1.8s; }
+    .mock-card:nth-child(6) { animation-delay: 1.95s; }
+
+    @keyframes cardReveal {
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .mock-card__label {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-tertiary);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 8px;
+    }
+
+    .mock-card__value {
+      font-family: var(--font-display);
+      font-size: 22px;
+      letter-spacing: -0.02em;
+    }
+
+    .mock-card__bar {
+      height: 3px;
+      border-radius: 2px;
+      margin-top: 10px;
+      opacity: 0.6;
+    }
+
+    .mock-card--total .mock-card__value { color: var(--text-primary); }
+    .mock-card--total .mock-card__bar { background: linear-gradient(90deg, var(--color-current), var(--color-over-90)); }
+
+    .mock-card--current .mock-card__value { color: var(--color-current); }
+    .mock-card--current .mock-card__bar { background: var(--color-current); width: 100%; }
+
+    .mock-card--1-30 .mock-card__value { color: var(--color-1-30); }
+    .mock-card--1-30 .mock-card__bar { background: var(--color-1-30); width: 47%; }
+
+    .mock-card--31-60 .mock-card__value { color: var(--color-31-60); }
+    .mock-card--31-60 .mock-card__bar { background: var(--color-31-60); width: 16%; }
+
+    .mock-card--61-90 .mock-card__value { color: var(--color-61-90); }
+    .mock-card--61-90 .mock-card__bar { background: var(--color-61-90); width: 4%; }
+
+    .mock-card--over-90 .mock-card__value { color: var(--color-over-90); }
+    .mock-card--over-90 .mock-card__bar { background: var(--color-over-90); width: 2%; }
+
+    /* Heatmap grid in hero */
+    .mock-heatmap {
+      display: grid;
+      grid-template-columns: 180px repeat(5, 1fr);
+      gap: 3px;
+      font-size: 12px;
+    }
+
+    .mock-heatmap__header {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--text-tertiary);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 10px 12px;
+      background: var(--bg-card);
+      border-radius: 6px;
+    }
+
+    .mock-heatmap__name {
+      padding: 10px 12px;
+      background: var(--bg-card);
+      border-radius: 6px;
+      color: var(--text-secondary);
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .mock-heatmap__cell {
+      padding: 10px 12px;
+      border-radius: 6px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      color: var(--bg-deep);
+      font-weight: 600;
+      opacity: 0;
+      transform: scale(0.85);
+      animation: cellPop 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes cellPop {
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    .heat-0 { background: var(--bg-card); color: var(--text-tertiary); }
+    .heat-1 { background: rgba(52, 211, 153, 0.15); color: var(--color-current); }
+    .heat-2 { background: rgba(52, 211, 153, 0.35); color: #0D4A33; }
+    .heat-3 { background: rgba(163, 230, 53, 0.3); color: #3A5A0A; }
+    .heat-4 { background: rgba(250, 204, 21, 0.35); color: #5C4A02; }
+    .heat-5 { background: rgba(249, 115, 60, 0.4); color: #5C2008; }
+    .heat-6 { background: rgba(244, 63, 94, 0.45); color: #5C0A1D; }
+
+    /* Dashboard glow underneath */
+    .hero__dashboard-glow {
+      position: absolute;
+      bottom: -40px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 80%;
+      height: 120px;
+      background: radial-gradient(ellipse, rgba(52, 211, 153, 0.08), transparent 70%);
+      pointer-events: none;
+    }
+
+    /* ========================================
+       SOCIAL PROOF BAR
+       ======================================== */
+    .social-proof {
+      padding: 60px 0;
+      border-top: 1px solid var(--border-subtle);
+      border-bottom: 1px solid var(--border-subtle);
+      text-align: center;
+    }
+
+    .social-proof__label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-tertiary);
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      margin-bottom: 32px;
+    }
+
+    .social-proof__stats {
+      display: flex;
+      justify-content: center;
+      gap: clamp(40px, 8vw, 100px);
+      flex-wrap: wrap;
+    }
+
+    .stat {
+      text-align: center;
+    }
+
+    .stat__number {
+      font-family: var(--font-display);
+      font-size: clamp(36px, 5vw, 52px);
+      letter-spacing: -0.03em;
+      background: linear-gradient(135deg, var(--text-primary), var(--text-secondary));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .stat__label {
+      font-size: 14px;
+      color: var(--text-tertiary);
+      margin-top: 4px;
+    }
+
+    /* ========================================
+       PROBLEM SECTION
+       ======================================== */
+    .problem {
+      padding: var(--section-padding) 0;
+      position: relative;
+    }
+
+    .section-eyebrow {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--color-current);
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      margin-bottom: 20px;
+    }
+
+    .section-title {
+      font-family: var(--font-display);
+      font-size: clamp(36px, 5vw, 56px);
+      line-height: 1.1;
+      letter-spacing: -0.03em;
+      margin-bottom: 24px;
+    }
+
+    .section-subtitle {
+      font-size: clamp(16px, 1.8vw, 19px);
+      color: var(--text-secondary);
+      max-width: 600px;
+      line-height: 1.65;
+    }
+
+    .problem__grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 64px;
+      align-items: center;
+      margin-top: 72px;
+    }
+
+    .problem__steps {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .problem-step {
+      display: flex;
+      gap: 20px;
+      padding: 24px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      transition: all 0.3s;
+    }
+
+    .problem-step:hover {
+      background: var(--bg-card);
+      border-color: var(--border-medium);
+      transform: translateX(4px);
+    }
+
+    .problem-step__number {
+      flex-shrink: 0;
+      width: 36px;
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 10px;
+      font-family: var(--font-display);
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .problem-step--old .problem-step__number {
+      background: rgba(244, 63, 94, 0.1);
+      color: var(--color-over-90);
+      border: 1px solid rgba(244, 63, 94, 0.2);
+    }
+
+    .problem-step__text {
+      font-size: 15px;
+      color: var(--text-secondary);
+      line-height: 1.55;
+    }
+
+    .problem-step__text strong {
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    /* Messy spreadsheet visual */
+    .problem__visual {
+      position: relative;
+    }
+
+    .spreadsheet-mess {
+      background: var(--bg-card);
+      border: 1px solid var(--border-medium);
+      border-radius: 14px;
+      padding: 20px;
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      font-size: 11px;
+      color: var(--text-tertiary);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .spreadsheet-mess::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, transparent 40%, var(--bg-card) 100%);
+      pointer-events: none;
+    }
+
+    .spreadsheet-mess__row {
+      display: grid;
+      grid-template-columns: 140px repeat(6, 1fr);
+      gap: 1px;
+      margin-bottom: 1px;
+    }
+
+    .spreadsheet-mess__cell {
+      padding: 6px 8px;
+      background: rgba(255,255,255,0.02);
+      border: 1px solid rgba(255,255,255,0.03);
+      white-space: nowrap;
+      overflow: hidden;
+    }
+
+    .spreadsheet-mess__cell--header {
+      background: rgba(255,255,255,0.04);
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    .spreadsheet-x {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-family: var(--font-display);
+      font-size: 72px;
+      color: var(--color-over-90);
+      opacity: 0.5;
+      z-index: 2;
+      text-shadow: 0 0 40px rgba(244, 63, 94, 0.3);
+    }
+
+    /* ========================================
+       HOW IT WORKS
+       ======================================== */
+    .how-it-works {
+      padding: var(--section-padding) 0;
+      position: relative;
+    }
+
+    .how-it-works__header {
+      text-align: center;
+      margin-bottom: 80px;
+    }
+
+    .steps-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 32px;
+      position: relative;
+    }
+
+    /* Connecting line */
+    .steps-row::before {
+      content: '';
+      position: absolute;
+      top: 60px;
+      left: calc(16.66% + 16px);
+      right: calc(16.66% + 16px);
+      height: 1px;
+      background: linear-gradient(90deg, var(--color-current), var(--color-31-60), var(--color-over-90));
+      opacity: 0.3;
+    }
+
+    .step-card {
+      text-align: center;
+      position: relative;
+    }
+
+    .step-card__icon {
+      width: 120px;
+      height: 120px;
+      margin: 0 auto 28px;
+      border-radius: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .step-card__icon svg {
+      width: 48px;
+      height: 48px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .step-card:nth-child(1) .step-card__icon {
+      background: linear-gradient(135deg, rgba(52, 211, 153, 0.1), rgba(52, 211, 153, 0.02));
+      border: 1px solid rgba(52, 211, 153, 0.15);
+    }
+    .step-card:nth-child(1) .step-card__icon svg { color: var(--color-current); }
+
+    .step-card:nth-child(2) .step-card__icon {
+      background: linear-gradient(135deg, rgba(250, 204, 21, 0.1), rgba(250, 204, 21, 0.02));
+      border: 1px solid rgba(250, 204, 21, 0.15);
+    }
+    .step-card:nth-child(2) .step-card__icon svg { color: var(--color-31-60); }
+
+    .step-card:nth-child(3) .step-card__icon {
+      background: linear-gradient(135deg, rgba(163, 230, 53, 0.1), rgba(163, 230, 53, 0.02));
+      border: 1px solid rgba(163, 230, 53, 0.15);
+    }
+    .step-card:nth-child(3) .step-card__icon svg { color: var(--color-1-30); }
+
+    .step-card__number {
+      font-family: var(--font-display);
+      font-size: 14px;
+      color: var(--text-tertiary);
+      margin-bottom: 12px;
+    }
+
+    .step-card__title {
+      font-family: var(--font-display);
+      font-size: 26px;
+      letter-spacing: -0.02em;
+      margin-bottom: 12px;
+    }
+
+    .step-card__desc {
+      font-size: 15px;
+      color: var(--text-secondary);
+      line-height: 1.6;
+      max-width: 300px;
+      margin: 0 auto;
+    }
+
+    /* ========================================
+       FEATURES SECTION
+       ======================================== */
+    .features {
+      padding: var(--section-padding) 0;
+      position: relative;
+    }
+
+    .features__header {
+      text-align: center;
+      margin-bottom: 72px;
+    }
+
+    .features__header .section-subtitle {
+      margin: 0 auto;
+    }
+
+    .features__grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+
+    .feature-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 36px 28px;
+      transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .feature-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--border-medium), transparent);
+      opacity: 0;
+      transition: opacity 0.4s;
+    }
+
+    .feature-card:hover {
+      background: var(--bg-card);
+      border-color: var(--border-medium);
+      transform: translateY(-4px);
+    }
+
+    .feature-card:hover::before {
+      opacity: 1;
+    }
+
+    .feature-card__icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 24px;
+      font-size: 22px;
+    }
+
+    .feature-card:nth-child(1) .feature-card__icon { background: rgba(52, 211, 153, 0.1); border: 1px solid rgba(52, 211, 153, 0.15); }
+    .feature-card:nth-child(2) .feature-card__icon { background: rgba(163, 230, 53, 0.1); border: 1px solid rgba(163, 230, 53, 0.15); }
+    .feature-card:nth-child(3) .feature-card__icon { background: rgba(250, 204, 21, 0.1); border: 1px solid rgba(250, 204, 21, 0.15); }
+    .feature-card:nth-child(4) .feature-card__icon { background: rgba(249, 115, 60, 0.1); border: 1px solid rgba(249, 115, 60, 0.15); }
+    .feature-card:nth-child(5) .feature-card__icon { background: rgba(244, 63, 94, 0.1); border: 1px solid rgba(244, 63, 94, 0.15); }
+    .feature-card:nth-child(6) .feature-card__icon { background: rgba(139, 92, 246, 0.1); border: 1px solid rgba(139, 92, 246, 0.15); }
+
+    .feature-card__title {
+      font-family: var(--font-display);
+      font-size: 22px;
+      letter-spacing: -0.01em;
+      margin-bottom: 10px;
+    }
+
+    .feature-card__desc {
+      font-size: 14px;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
+    /* Big feature: the hero heatmap */
+    .feature-card--large {
+      grid-column: span 3;
+      padding: 48px;
+      text-align: center;
+    }
+
+    .feature-card--large .feature-card__icon {
+      margin: 0 auto 24px;
+    }
+
+    /* ========================================
+       LIVE HEATMAP DEMO SECTION
+       ======================================== */
+    .heatmap-demo {
+      padding: var(--section-padding) 0;
+      position: relative;
+    }
+
+    .heatmap-demo__header {
+      text-align: center;
+      margin-bottom: 60px;
+    }
+
+    .heatmap-demo__header .section-subtitle {
+      margin: 0 auto;
+    }
+
+    .heatmap-container {
+      background: var(--bg-primary);
+      border: 1px solid var(--border-medium);
+      border-radius: 16px;
+      padding: 36px;
+      overflow-x: auto;
+    }
+
+    .heatmap-legend {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      margin-bottom: 28px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .heatmap-legend__title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-right: auto;
+    }
+
+    .heatmap-legend__scale {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .heatmap-legend__block {
+      width: 28px;
+      height: 14px;
+      border-radius: 3px;
+    }
+
+    .heatmap-legend__labels {
+      display: flex;
+      justify-content: space-between;
+      width: 100%;
+      font-size: 10px;
+      color: var(--text-tertiary);
+      margin-top: 2px;
+    }
+
+    .demo-heatmap {
+      display: grid;
+      grid-template-columns: 200px repeat(5, 1fr) 1fr;
+      gap: 3px;
+      font-size: 13px;
+      min-width: 700px;
+    }
+
+    .demo-heatmap__header {
+      padding: 12px 14px;
+      background: var(--bg-card);
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-tertiary);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .demo-heatmap__name {
+      padding: 12px 14px;
+      background: var(--bg-card);
+      border-radius: 8px;
+      color: var(--text-secondary);
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .demo-heatmap__name-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .demo-heatmap__cell {
+      padding: 12px 14px;
+      border-radius: 8px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .demo-heatmap__cell:hover {
+      transform: scale(1.05);
+      box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+      z-index: 2;
+      position: relative;
+    }
+
+    .demo-heatmap__total {
+      padding: 12px 14px;
+      border-radius: 8px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      color: var(--text-primary);
+      background: var(--bg-card);
+    }
+
+    /* ========================================
+       PERSONAS SECTION
+       ======================================== */
+    .personas {
+      padding: var(--section-padding) 0;
+    }
+
+    .personas__header {
+      text-align: center;
+      margin-bottom: 72px;
+    }
+
+    .personas__header .section-subtitle {
+      margin: 0 auto;
+    }
+
+    .personas__grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+    }
+
+    .persona-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 40px 32px;
+      transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+      position: relative;
+    }
+
+    .persona-card:hover {
+      border-color: var(--border-medium);
+      transform: translateY(-4px);
+    }
+
+    .persona-card__avatar {
+      width: 56px;
+      height: 56px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      margin-bottom: 24px;
+    }
+
+    .persona-card:nth-child(1) .persona-card__avatar {
+      background: linear-gradient(135deg, rgba(52, 211, 153, 0.15), rgba(52, 211, 153, 0.05));
+      border: 1px solid rgba(52, 211, 153, 0.2);
+    }
+
+    .persona-card:nth-child(2) .persona-card__avatar {
+      background: linear-gradient(135deg, rgba(250, 204, 21, 0.15), rgba(250, 204, 21, 0.05));
+      border: 1px solid rgba(250, 204, 21, 0.2);
+    }
+
+    .persona-card:nth-child(3) .persona-card__avatar {
+      background: linear-gradient(135deg, rgba(139, 92, 246, 0.15), rgba(139, 92, 246, 0.05));
+      border: 1px solid rgba(139, 92, 246, 0.2);
+    }
+
+    .persona-card__role {
+      font-family: var(--font-display);
+      font-size: 24px;
+      letter-spacing: -0.02em;
+      margin-bottom: 8px;
+    }
+
+    .persona-card__pain {
+      font-size: 14px;
+      color: var(--text-secondary);
+      line-height: 1.6;
+      margin-bottom: 20px;
+    }
+
+    .persona-card__quote {
+      font-family: var(--font-display);
+      font-style: italic;
+      font-size: 16px;
+      color: var(--color-current);
+      padding-left: 16px;
+      border-left: 2px solid rgba(52, 211, 153, 0.3);
+      line-height: 1.5;
+    }
+
+    /* ========================================
+       CTA SECTION
+       ======================================== */
+    .cta {
+      padding: var(--section-padding) 0;
+      position: relative;
+    }
+
+    .cta__card {
+      position: relative;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-medium);
+      border-radius: 24px;
+      padding: clamp(48px, 8vw, 96px) clamp(32px, 6vw, 80px);
+      text-align: center;
+      overflow: hidden;
+    }
+
+    .cta__card::before {
+      content: '';
+      position: absolute;
+      top: -1px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 400px;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--color-current), transparent);
+    }
+
+    .cta__bg-glow {
+      position: absolute;
+      top: -100px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 600px;
+      height: 400px;
+      background: radial-gradient(ellipse, rgba(52, 211, 153, 0.06), transparent 70%);
+      pointer-events: none;
+    }
+
+    .cta__title {
+      font-family: var(--font-display);
+      font-size: clamp(36px, 5vw, 56px);
+      line-height: 1.1;
+      letter-spacing: -0.03em;
+      margin-bottom: 20px;
+      position: relative;
+    }
+
+    .cta__title em {
+      font-style: italic;
+      color: var(--color-current);
+    }
+
+    .cta__desc {
+      font-size: clamp(16px, 1.8vw, 19px);
+      color: var(--text-secondary);
+      max-width: 520px;
+      margin: 0 auto 40px;
+      line-height: 1.65;
+      position: relative;
+    }
+
+    .cta__actions {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      position: relative;
+    }
+
+    .cta__note {
+      font-size: 13px;
+      color: var(--text-tertiary);
+      margin-top: 20px;
+      position: relative;
+    }
+
+    /* ========================================
+       FOOTER
+       ======================================== */
+    .footer {
+      padding: 60px 0 40px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .footer__inner {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 40px;
+      flex-wrap: wrap;
+    }
+
+    .footer__brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .footer__brand-icon {
+      width: 28px;
+      height: 28px;
+      background: linear-gradient(135deg, var(--color-current), var(--color-1-30));
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-display);
+      font-size: 14px;
+      color: var(--bg-deep);
+      font-weight: 700;
+    }
+
+    .footer__brand-name {
+      font-family: var(--font-display);
+      font-size: 18px;
+    }
+
+    .footer__desc {
+      font-size: 13px;
+      color: var(--text-tertiary);
+      max-width: 280px;
+      line-height: 1.6;
+    }
+
+    .footer__links {
+      display: flex;
+      gap: 60px;
+    }
+
+    .footer__col-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 16px;
+    }
+
+    .footer__col-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .footer__col-list a {
+      font-size: 14px;
+      color: var(--text-tertiary);
+      transition: color 0.2s;
+    }
+
+    .footer__col-list a:hover {
+      color: var(--text-primary);
+    }
+
+    .footer__bottom {
+      margin-top: 48px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      color: var(--text-tertiary);
+    }
+
+    .footer__bottom-links {
+      display: flex;
+      gap: 24px;
+    }
+
+    .footer__bottom-links a {
+      color: var(--text-tertiary);
+      transition: color 0.2s;
+    }
+
+    .footer__bottom-links a:hover {
+      color: var(--text-secondary);
+    }
+
+    /* ========================================
+       RESPONSIVE
+       ======================================== */
+    @media (max-width: 1024px) {
+      .mock-cards {
+        grid-template-columns: repeat(3, 1fr);
+      }
+
+      .features__grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .feature-card--large {
+        grid-column: span 2;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .nav__links {
+        display: none;
+      }
+
+      .hero__title {
+        font-size: clamp(36px, 8vw, 52px);
+      }
+
+      .mock-cards {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .mock-heatmap {
+        display: none;
+      }
+
+      .problem__grid {
+        grid-template-columns: 1fr;
+        gap: 40px;
+      }
+
+      .steps-row {
+        grid-template-columns: 1fr;
+        gap: 40px;
+      }
+
+      .steps-row::before {
+        display: none;
+      }
+
+      .features__grid {
+        grid-template-columns: 1fr;
+      }
+
+      .feature-card--large {
+        grid-column: span 1;
+      }
+
+      .personas__grid {
+        grid-template-columns: 1fr;
+      }
+
+      .footer__links {
+        gap: 32px;
+      }
+
+      .footer__bottom {
+        flex-direction: column;
+        gap: 12px;
+        text-align: center;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .mock-cards {
+        grid-template-columns: 1fr;
+      }
+
+      .hero__actions {
+        flex-direction: column;
+        width: 100%;
+      }
+
+      .btn {
+        width: 100%;
+        justify-content: center;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Background orbs -->
+  <div class="gradient-orb gradient-orb--green"></div>
+  <div class="gradient-orb gradient-orb--rose"></div>
+
+  <!-- ==================== NAVIGATION ==================== -->
+  <nav class="nav" id="nav">
+    <div class="container nav__inner">
+      <a href="#" class="nav__brand">
+        <div class="nav__logo">R</div>
+        <div class="nav__name">AR Relay <span>by HQ</span></div>
+      </a>
+      <ul class="nav__links">
+        <li><a href="#how-it-works" class="nav__link">How It Works</a></li>
+        <li><a href="#features" class="nav__link">Features</a></li>
+        <li><a href="#heatmap" class="nav__link">Live Demo</a></li>
+        <li><a href="#signup" class="nav__cta">Get Started Free <span class="btn__arrow">→</span></a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <!-- ==================== HERO ==================== -->
+  <section class="hero">
+    <div class="hero__grid-bg"></div>
+    <div class="container">
+      <div class="hero__content">
+        <div class="hero__badge">
+          <span class="hero__badge-dot"></span>
+          Purpose-built for cannabis brands
+        </div>
+        <h1 class="hero__title">
+          See your receivables<br><em>clearly</em> in 30 seconds
+        </h1>
+        <p class="hero__subtitle">
+          Upload your QuickBooks aging report and get an instant visual dashboard — color-coded heatmaps, aging bucket breakdowns, and retailer group insights that would take hours to build by hand.
+        </p>
+        <div class="hero__actions">
+          <a href="#signup" class="btn btn--primary">
+            Upload Your Report
+            <span class="btn__arrow">→</span>
+          </a>
+          <a href="#how-it-works" class="btn btn--ghost">
+            See How It Works
+          </a>
+        </div>
+      </div>
+
+      <!-- Dashboard mockup -->
+      <div class="hero__visual">
+        <div class="hero__dashboard">
+          <div class="mock-cards">
+            <div class="mock-card mock-card--total">
+              <div class="mock-card__label">Total A/R</div>
+              <div class="mock-card__value">$2.12M</div>
+              <div class="mock-card__bar"></div>
+            </div>
+            <div class="mock-card mock-card--current">
+              <div class="mock-card__label">Current</div>
+              <div class="mock-card__value">$1.25M</div>
+              <div class="mock-card__bar"></div>
+            </div>
+            <div class="mock-card mock-card--1-30">
+              <div class="mock-card__label">1–30 Days</div>
+              <div class="mock-card__value">$592K</div>
+              <div class="mock-card__bar"></div>
+            </div>
+            <div class="mock-card mock-card--31-60">
+              <div class="mock-card__label">31–60 Days</div>
+              <div class="mock-card__value">$198K</div>
+              <div class="mock-card__bar"></div>
+            </div>
+            <div class="mock-card mock-card--61-90">
+              <div class="mock-card__label">61–90 Days</div>
+              <div class="mock-card__value">$51.6K</div>
+              <div class="mock-card__bar"></div>
+            </div>
+            <div class="mock-card mock-card--over-90">
+              <div class="mock-card__label">Over 90</div>
+              <div class="mock-card__value">$20.6K</div>
+              <div class="mock-card__bar"></div>
+            </div>
+          </div>
+
+          <!-- Mini heatmap -->
+          <div class="mock-heatmap" id="heroHeatmap"></div>
+        </div>
+        <div class="hero__dashboard-glow"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SOCIAL PROOF ==================== -->
+  <section class="social-proof">
+    <div class="container">
+      <div class="social-proof__label reveal">Trusted by cannabis brands nationwide</div>
+      <div class="social-proof__stats">
+        <div class="stat reveal reveal-delay-1">
+          <div class="stat__number" data-count="30">30</div>
+          <div class="stat__label">Seconds to insight</div>
+        </div>
+        <div class="stat reveal reveal-delay-2">
+          <div class="stat__number">352+</div>
+          <div class="stat__label">Accounts analyzed per upload</div>
+        </div>
+        <div class="stat reveal reveal-delay-3">
+          <div class="stat__number">$2.1M</div>
+          <div class="stat__label">Average A/R surfaced</div>
+        </div>
+        <div class="stat reveal reveal-delay-4">
+          <div class="stat__number">100%</div>
+          <div class="stat__label">Free — no strings</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== PROBLEM ==================== -->
+  <section class="problem" id="problem">
+    <div class="container">
+      <div class="section-eyebrow reveal">The Problem</div>
+      <h2 class="section-title reveal reveal-delay-1">
+        Your aging report is a<br>wall of numbers
+      </h2>
+      <p class="section-subtitle reveal reveal-delay-2">
+        Cannabis brands with dozens or hundreds of retail accounts shouldn't need an analyst just to understand who owes what.
+      </p>
+
+      <div class="problem__grid">
+        <div class="problem__steps">
+          <div class="problem-step problem-step--old reveal reveal-delay-1">
+            <div class="problem-step__number">1</div>
+            <div class="problem-step__text">
+              <strong>Export from QuickBooks</strong> — you get a raw XLSX with hundreds of rows and no visual structure
+            </div>
+          </div>
+          <div class="problem-step problem-step--old reveal reveal-delay-2">
+            <div class="problem-step__number">2</div>
+            <div class="problem-step__text">
+              <strong>Open in Excel</strong> — manually scan rows, try to color-code buckets, build pivot tables by hand
+            </div>
+          </div>
+          <div class="problem-step problem-step--old reveal reveal-delay-3">
+            <div class="problem-step__number">3</div>
+            <div class="problem-step__text">
+              <strong>Struggle with grouping</strong> — one ownership group runs 8 locations, but QuickBooks treats them as separate accounts
+            </div>
+          </div>
+          <div class="problem-step problem-step--old reveal reveal-delay-4">
+            <div class="problem-step__number">4</div>
+            <div class="problem-step__text">
+              <strong>Give up or overpay</strong> — hire an analyst for routine reporting, or just fly blind on cash flow risk
+            </div>
+          </div>
+        </div>
+
+        <div class="problem__visual reveal">
+          <div class="spreadsheet-mess">
+            <div class="spreadsheet-x">×</div>
+            <div class="spreadsheet-mess__row">
+              <div class="spreadsheet-mess__cell spreadsheet-mess__cell--header">Customer</div>
+              <div class="spreadsheet-mess__cell spreadsheet-mess__cell--header">Current</div>
+              <div class="spreadsheet-mess__cell spreadsheet-mess__cell--header">1-30</div>
+              <div class="spreadsheet-mess__cell spreadsheet-mess__cell--header">31-60</div>
+              <div class="spreadsheet-mess__cell spreadsheet-mess__cell--header">61-90</div>
+              <div class="spreadsheet-mess__cell spreadsheet-mess__cell--header">91+</div>
+              <div class="spreadsheet-mess__cell spreadsheet-mess__cell--header">Total</div>
+            </div>
+            <div class="spreadsheet-mess__row"><div class="spreadsheet-mess__cell">Green Leaf Disp.</div><div class="spreadsheet-mess__cell">24,521.00</div><div class="spreadsheet-mess__cell">12,340.50</div><div class="spreadsheet-mess__cell">8,221.00</div><div class="spreadsheet-mess__cell"></div><div class="spreadsheet-mess__cell"></div><div class="spreadsheet-mess__cell">45,082.50</div></div>
+            <div class="spreadsheet-mess__row"><div class="spreadsheet-mess__cell">Green Leaf #2</div><div class="spreadsheet-mess__cell">18,450.00</div><div class="spreadsheet-mess__cell">6,200.00</div><div class="spreadsheet-mess__cell"></div><div class="spreadsheet-mess__cell">3,100.00</div><div class="spreadsheet-mess__cell"></div><div class="spreadsheet-mess__cell">27,750.00</div></div>
+            <div class="spreadsheet-mess__row"><div class="spreadsheet-mess__cell">Bloom Room NYC</div><div class="spreadsheet-mess__cell">31,800.50</div><div class="spreadsheet-mess__cell">15,600.00</div><div class="spreadsheet-mess__cell">7,800.00</div><div class="spreadsheet-mess__cell">2,100.00</div><div class="spreadsheet-mess__cell">950.00</div><div class="spreadsheet-mess__cell">58,250.50</div></div>
+            <div class="spreadsheet-mess__row"><div class="spreadsheet-mess__cell">Herbal Pathways</div><div class="spreadsheet-mess__cell">9,750.00</div><div class="spreadsheet-mess__cell">22,100.00</div><div class="spreadsheet-mess__cell">14,500.00</div><div class="spreadsheet-mess__cell">6,300.00</div><div class="spreadsheet-mess__cell">4,200.00</div><div class="spreadsheet-mess__cell">56,850.00</div></div>
+            <div class="spreadsheet-mess__row"><div class="spreadsheet-mess__cell">The Dispensary Co</div><div class="spreadsheet-mess__cell">42,300.00</div><div class="spreadsheet-mess__cell">8,500.00</div><div class="spreadsheet-mess__cell"></div><div class="spreadsheet-mess__cell"></div><div class="spreadsheet-mess__cell"></div><div class="spreadsheet-mess__cell">50,800.00</div></div>
+            <div class="spreadsheet-mess__row"><div class="spreadsheet-mess__cell">Wellness Tree #4</div><div class="spreadsheet-mess__cell">15,200.00</div><div class="spreadsheet-mess__cell">11,800.00</div><div class="spreadsheet-mess__cell">9,400.00</div><div class="spreadsheet-mess__cell">5,100.00</div><div class="spreadsheet-mess__cell">2,800.00</div><div class="spreadsheet-mess__cell">44,300.00</div></div>
+            <div class="spreadsheet-mess__row"><div class="spreadsheet-mess__cell">Canna Gardens</div><div class="spreadsheet-mess__cell">28,600.00</div><div class="spreadsheet-mess__cell">4,200.00</div><div class="spreadsheet-mess__cell">1,100.00</div><div class="spreadsheet-mess__cell"></div><div class="spreadsheet-mess__cell"></div><div class="spreadsheet-mess__cell">33,900.00</div></div>
+            <div class="spreadsheet-mess__row"><div class="spreadsheet-mess__cell">Metro Leaf LLC</div><div class="spreadsheet-mess__cell">7,800.00</div><div class="spreadsheet-mess__cell">19,400.00</div><div class="spreadsheet-mess__cell">12,600.00</div><div class="spreadsheet-mess__cell">8,200.00</div><div class="spreadsheet-mess__cell">5,500.00</div><div class="spreadsheet-mess__cell">53,500.00</div></div>
+            <div class="spreadsheet-mess__row"><div class="spreadsheet-mess__cell">Elevated Wellness</div><div class="spreadsheet-mess__cell">35,100.00</div><div class="spreadsheet-mess__cell">7,900.00</div><div class="spreadsheet-mess__cell">3,200.00</div><div class="spreadsheet-mess__cell"></div><div class="spreadsheet-mess__cell"></div><div class="spreadsheet-mess__cell">46,200.00</div></div>
+            <div class="spreadsheet-mess__row"><div class="spreadsheet-mess__cell">Peak Dispensary</div><div class="spreadsheet-mess__cell">21,450.00</div><div class="spreadsheet-mess__cell">13,600.00</div><div class="spreadsheet-mess__cell">8,900.00</div><div class="spreadsheet-mess__cell">4,300.00</div><div class="spreadsheet-mess__cell">1,200.00</div><div class="spreadsheet-mess__cell">49,450.00</div></div>
+            <div class="spreadsheet-mess__row"><div class="spreadsheet-mess__cell">Harbor Health Inc</div><div class="spreadsheet-mess__cell">16,700.00</div><div class="spreadsheet-mess__cell">9,300.00</div><div class="spreadsheet-mess__cell">5,800.00</div><div class="spreadsheet-mess__cell">2,400.00</div><div class="spreadsheet-mess__cell">800.00</div><div class="spreadsheet-mess__cell">35,000.00</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== HOW IT WORKS ==================== -->
+  <section class="how-it-works" id="how-it-works">
+    <div class="container">
+      <div class="how-it-works__header">
+        <div class="section-eyebrow reveal">How It Works</div>
+        <h2 class="section-title reveal reveal-delay-1">Three steps. Thirty seconds.</h2>
+        <p class="section-subtitle reveal reveal-delay-2" style="margin: 0 auto;">
+          No configuration, no learning curve. Works with the exact file you already export from QuickBooks.
+        </p>
+      </div>
+
+      <div class="steps-row">
+        <div class="step-card reveal reveal-delay-1">
+          <div class="step-card__icon">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+            </svg>
+          </div>
+          <div class="step-card__number">Step 01</div>
+          <h3 class="step-card__title">Upload Your XLSX</h3>
+          <p class="step-card__desc">
+            Drag and drop or pick your QuickBooks aging report export. We handle the standard 7-column format automatically.
+          </p>
+        </div>
+
+        <div class="step-card reveal reveal-delay-2">
+          <div class="step-card__icon">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 3.104v5.714a2.25 2.25 0 01-.659 1.591L5 14.5M9.75 3.104c-.251.023-.501.05-.75.082m.75-.082a24.301 24.301 0 014.5 0m0 0v5.714c0 .597.237 1.17.659 1.591L19.8 15.3M14.25 3.104c.251.023.501.05.75.082M19.8 15.3l-1.57.393A9.065 9.065 0 0112 15a9.065 9.065 0 00-6.23.693L5 14.5m14.8.8l1.402 1.402c1.232 1.232.65 3.318-1.067 3.611A48.309 48.309 0 0112 21c-2.773 0-5.491-.235-8.135-.687-1.718-.293-2.3-2.379-1.067-3.61L5 14.5" />
+            </svg>
+          </div>
+          <div class="step-card__number">Step 02</div>
+          <h3 class="step-card__title">Auto-Parse & Validate</h3>
+          <p class="step-card__desc">
+            AR Relay validates the file structure, parses every row, and structures your data — instantly. Zero configuration needed.
+          </p>
+        </div>
+
+        <div class="step-card reveal reveal-delay-3">
+          <div class="step-card__icon">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 3v11.25A2.25 2.25 0 006 16.5h2.25M3.75 3h-1.5m1.5 0h16.5m0 0h1.5m-1.5 0v11.25A2.25 2.25 0 0118 16.5h-2.25m-7.5 0h7.5m-7.5 0l-1 3m8.5-3l1 3m0 0l.5 1.5m-.5-1.5h-9.5m0 0l-.5 1.5M9 11.25v1.5M12 9v3.75m3-6v6" />
+            </svg>
+          </div>
+          <div class="step-card__number">Step 03</div>
+          <h3 class="step-card__title">See Your Dashboard</h3>
+          <p class="step-card__desc">
+            Heatmaps, summary cards, aging buckets, retailer breakdowns — a complete receivables picture, instantly.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== FEATURES ==================== -->
+  <section class="features" id="features">
+    <div class="container">
+      <div class="features__header">
+        <div class="section-eyebrow reveal">Features</div>
+        <h2 class="section-title reveal reveal-delay-1">Everything you need,<br>nothing you don't</h2>
+        <p class="section-subtitle reveal reveal-delay-2">
+          Purpose-built for cannabis brands. No generic BI setup. No analyst fees.
+        </p>
+      </div>
+
+      <div class="features__grid">
+        <div class="feature-card reveal reveal-delay-1">
+          <div class="feature-card__icon">🎯</div>
+          <h3 class="feature-card__title">Aging Heatmap</h3>
+          <p class="feature-card__desc">
+            Color-coded visualization of aging buckets across every customer. The "wow" moment — instantly see where the risk is.
+          </p>
+        </div>
+
+        <div class="feature-card reveal reveal-delay-2">
+          <div class="feature-card__icon">📊</div>
+          <h3 class="feature-card__title">Summary Dashboard</h3>
+          <p class="feature-card__desc">
+            Six cards at a glance: Total A/R, Current, 1–30, 31–60, 61–90, and Over 90 — color-coded from green to red.
+          </p>
+        </div>
+
+        <div class="feature-card reveal reveal-delay-3">
+          <div class="feature-card__icon">🔍</div>
+          <h3 class="feature-card__title">Search & Filter</h3>
+          <p class="feature-card__desc">
+            Instantly look up any customer. Sortable columns, full-text search, and real-time client-side filtering.
+          </p>
+        </div>
+
+        <div class="feature-card reveal reveal-delay-4">
+          <div class="feature-card__icon">🔄</div>
+          <h3 class="feature-card__title">Multiple Views</h3>
+          <p class="feature-card__desc">
+            Toggle between Detail, Summary, Subtotals, and Percent views. Dollar or percentage mode. The right lens for every user.
+          </p>
+        </div>
+
+        <div class="feature-card reveal reveal-delay-5">
+          <div class="feature-card__icon">🏪</div>
+          <h3 class="feature-card__title">Retailer Groups</h3>
+          <p class="feature-card__desc">
+            Roll up individual shop locations by parent company — a cannabis-specific insight QuickBooks can't give you.
+          </p>
+        </div>
+
+        <div class="feature-card reveal reveal-delay-6">
+          <div class="feature-card__icon">🔐</div>
+          <h3 class="feature-card__title">Secure & Private</h3>
+          <p class="feature-card__desc">
+            HTTPS everywhere. Row-level security. Your financial data is stored in private, encrypted storage — only you can see it.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== HEATMAP DEMO ==================== -->
+  <section class="heatmap-demo" id="heatmap">
+    <div class="container">
+      <div class="heatmap-demo__header">
+        <div class="section-eyebrow reveal">Live Demo</div>
+        <h2 class="section-title reveal reveal-delay-1">
+          This is what <em style="font-family: var(--font-display); font-style: italic; color: var(--color-current);">clarity</em> looks like
+        </h2>
+        <p class="section-subtitle reveal reveal-delay-2">
+          The same data from that raw spreadsheet — structured, color-coded, and instantly readable.
+        </p>
+      </div>
+
+      <div class="heatmap-container reveal">
+        <div class="heatmap-legend">
+          <div class="heatmap-legend__title">A/R Aging Heatmap · Sample Data</div>
+          <div>
+            <div class="heatmap-legend__scale">
+              <div class="heatmap-legend__block" style="background: rgba(52, 211, 153, 0.2);"></div>
+              <div class="heatmap-legend__block" style="background: rgba(52, 211, 153, 0.45);"></div>
+              <div class="heatmap-legend__block" style="background: rgba(163, 230, 53, 0.4);"></div>
+              <div class="heatmap-legend__block" style="background: rgba(250, 204, 21, 0.45);"></div>
+              <div class="heatmap-legend__block" style="background: rgba(249, 115, 60, 0.5);"></div>
+              <div class="heatmap-legend__block" style="background: rgba(244, 63, 94, 0.55);"></div>
+            </div>
+            <div class="heatmap-legend__labels">
+              <span>Low</span>
+              <span>High</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="demo-heatmap" id="demoHeatmap"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== PERSONAS ==================== -->
+  <section class="personas" id="personas">
+    <div class="container">
+      <div class="personas__header">
+        <div class="section-eyebrow reveal">Built For You</div>
+        <h2 class="section-title reveal reveal-delay-1">Whether you're in the<br>weeds or the boardroom</h2>
+        <p class="section-subtitle reveal reveal-delay-2">
+          AR Relay gives every stakeholder the view they need, from C-suite summaries to line-item details.
+        </p>
+      </div>
+
+      <div class="personas__grid">
+        <div class="persona-card reveal reveal-delay-1">
+          <div class="persona-card__avatar">📋</div>
+          <h3 class="persona-card__role">A/R Specialist</h3>
+          <p class="persona-card__pain">
+            Spends hours tracking who owes what and how overdue it is. Needs to prioritize collection efforts fast.
+          </p>
+          <p class="persona-card__quote">
+            "I used to scan 300+ rows every Monday. Now I see the problem accounts in seconds."
+          </p>
+        </div>
+
+        <div class="persona-card reveal reveal-delay-2">
+          <div class="persona-card__avatar">📈</div>
+          <h3 class="persona-card__role">Sales Manager</h3>
+          <p class="persona-card__pain">
+            Needs visibility into which retail accounts are becoming problematic to inform account strategy.
+          </p>
+          <p class="persona-card__quote">
+            "The retailer group view changed how I manage our top 20 accounts."
+          </p>
+        </div>
+
+        <div class="persona-card reveal reveal-delay-3">
+          <div class="persona-card__avatar">💼</div>
+          <h3 class="persona-card__role">CEO / Owner</h3>
+          <p class="persona-card__pain">
+            Needs a high-level view of cash flow exposure without digging into spreadsheets before every board meeting.
+          </p>
+          <p class="persona-card__quote">
+            "I screenshot the dashboard for every board deck now. It tells the whole story."
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== CTA ==================== -->
+  <section class="cta" id="signup">
+    <div class="container">
+      <div class="cta__card reveal">
+        <div class="cta__bg-glow"></div>
+        <div class="section-eyebrow" style="text-align:center;">Ready to See Your Data Clearly?</div>
+        <h2 class="cta__title">
+          Upload your report.<br>Get <em>instant</em> insights.
+        </h2>
+        <p class="cta__desc">
+          Free to use, no credit card required. AR Relay is a service of Headquarters — cannabis A/R management experts.
+        </p>
+        <div class="cta__actions">
+          <a href="#" class="btn btn--primary" style="padding: 18px 40px; font-size: 16px;">
+            Get Started Free
+            <span class="btn__arrow">→</span>
+          </a>
+          <a href="#" class="btn btn--ghost" style="padding: 18px 40px; font-size: 16px;">
+            Contact Sales
+          </a>
+        </div>
+        <p class="cta__note">
+          Works with standard QuickBooks XLSX aging report exports. No configuration needed.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="footer">
+    <div class="container">
+      <div class="footer__inner">
+        <div>
+          <div class="footer__brand">
+            <div class="footer__brand-icon">R</div>
+            <div class="footer__brand-name">AR Relay</div>
+          </div>
+          <p class="footer__desc">
+            A free A/R aging analysis tool by Headquarters. Purpose-built for cannabis brands using QuickBooks.
+          </p>
+        </div>
+        <div class="footer__links">
+          <div>
+            <div class="footer__col-title">Product</div>
+            <ul class="footer__col-list">
+              <li><a href="#features">Features</a></li>
+              <li><a href="#heatmap">Live Demo</a></li>
+              <li><a href="#how-it-works">How It Works</a></li>
+              <li><a href="#signup">Get Started</a></li>
+            </ul>
+          </div>
+          <div>
+            <div class="footer__col-title">Company</div>
+            <ul class="footer__col-list">
+              <li><a href="#">About HQ</a></li>
+              <li><a href="#">A/R Services</a></li>
+              <li><a href="#">Blog</a></li>
+              <li><a href="#">Contact</a></li>
+            </ul>
+          </div>
+          <div>
+            <div class="footer__col-title">Legal</div>
+            <ul class="footer__col-list">
+              <li><a href="#">Privacy Policy</a></li>
+              <li><a href="#">Terms of Service</a></li>
+              <li><a href="#">Data Handling</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="footer__bottom">
+        <span>&copy; 2026 Headquarters. All rights reserved.</span>
+        <div class="footer__bottom-links">
+          <a href="#">Privacy</a>
+          <a href="#">Terms</a>
+          <a href="#">Support</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ==================== JAVASCRIPT ==================== -->
+  <script>
+    // ============================================
+    // NAV SCROLL EFFECT
+    // ============================================
+    const nav = document.getElementById('nav');
+    let lastScroll = 0;
+
+    window.addEventListener('scroll', () => {
+      const scroll = window.scrollY;
+      if (scroll > 60) {
+        nav.classList.add('scrolled');
+      } else {
+        nav.classList.remove('scrolled');
+      }
+      lastScroll = scroll;
+    });
+
+    // ============================================
+    // SCROLL REVEAL (Intersection Observer)
+    // ============================================
+    const observerOptions = {
+      threshold: 0.15,
+      rootMargin: '0px 0px -60px 0px'
+    };
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+          observer.unobserve(entry.target);
+        }
+      });
+    }, observerOptions);
+
+    document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+    // ============================================
+    // HERO HEATMAP GENERATOR
+    // ============================================
+    const heroHeatmapData = [
+      { name: 'Green Leaf Group', current: '$24.5K', d130: '$12.3K', d3160: '$8.2K', d6190: '—', d91: '—' },
+      { name: 'Bloom Room NYC', current: '$31.8K', d130: '$15.6K', d3160: '$7.8K', d6190: '$2.1K', d91: '$950' },
+      { name: 'Herbal Pathways', current: '$9.8K', d130: '$22.1K', d3160: '$14.5K', d6190: '$6.3K', d91: '$4.2K' },
+      { name: 'Metro Leaf LLC', current: '$7.8K', d130: '$19.4K', d3160: '$12.6K', d6190: '$8.2K', d91: '$5.5K' },
+    ];
+
+    const heatLevels = {
+      '—': 'heat-0',
+      '$950': 'heat-1',
+      '$2.1K': 'heat-2',
+      '$4.2K': 'heat-4',
+      '$5.5K': 'heat-5',
+      '$6.3K': 'heat-5',
+      '$7.8K': 'heat-2',
+      '$7.8K': 'heat-2',
+      '$8.2K': 'heat-4',
+      '$8.2K': 'heat-4',
+      '$9.8K': 'heat-2',
+      '$12.3K': 'heat-3',
+      '$12.6K': 'heat-4',
+      '$14.5K': 'heat-5',
+      '$15.6K': 'heat-3',
+      '$19.4K': 'heat-4',
+      '$22.1K': 'heat-5',
+      '$24.5K': 'heat-3',
+      '$31.8K': 'heat-3',
+    };
+
+    function getHeatClass(value) {
+      return heatLevels[value] || 'heat-1';
+    }
+
+    function buildHeroHeatmap() {
+      const container = document.getElementById('heroHeatmap');
+      if (!container) return;
+
+      // Headers
+      const headers = ['Customer', 'Current', '1–30', '31–60', '61–90', '91+'];
+      headers.forEach(h => {
+        const el = document.createElement('div');
+        el.className = 'mock-heatmap__header';
+        el.textContent = h;
+        container.appendChild(el);
+      });
+
+      // Data rows
+      let cellIndex = 0;
+      heroHeatmapData.forEach(row => {
+        const nameEl = document.createElement('div');
+        nameEl.className = 'mock-heatmap__name';
+        nameEl.textContent = row.name;
+        container.appendChild(nameEl);
+
+        [row.current, row.d130, row.d3160, row.d6190, row.d91].forEach(val => {
+          const cell = document.createElement('div');
+          cell.className = `mock-heatmap__cell ${getHeatClass(val)}`;
+          cell.textContent = val;
+          cell.style.animationDelay = `${2.2 + cellIndex * 0.06}s`;
+          container.appendChild(cell);
+          cellIndex++;
+        });
+      });
+    }
+
+    buildHeroHeatmap();
+
+    // ============================================
+    // DEMO HEATMAP (full interactive version)
+    // ============================================
+    const demoData = [
+      { name: 'Green Leaf Group', color: '#34D399', current: 42971, d130: 18540, d3160: 8221, d6190: 3100, d91: 0, total: 72832 },
+      { name: 'Bloom Room NYC', color: '#34D399', current: 31800, d130: 15600, d3160: 7800, d6190: 2100, d91: 950, total: 58250 },
+      { name: 'Herbal Pathways', color: '#FB923C', current: 9750, d130: 22100, d3160: 14500, d6190: 6300, d91: 4200, total: 56850 },
+      { name: 'Metro Leaf LLC', color: '#F43F5E', current: 7800, d130: 19400, d3160: 12600, d6190: 8200, d91: 5500, total: 53500 },
+      { name: 'The Dispensary Co', color: '#34D399', current: 42300, d130: 8500, d3160: 0, d6190: 0, d91: 0, total: 50800 },
+      { name: 'Peak Dispensary', color: '#FACC15', current: 21450, d130: 13600, d3160: 8900, d6190: 4300, d91: 1200, total: 49450 },
+      { name: 'Elevated Wellness', color: '#34D399', current: 35100, d130: 7900, d3160: 3200, d6190: 0, d91: 0, total: 46200 },
+      { name: 'Green Leaf Disp.', color: '#34D399', current: 24521, d130: 12340, d3160: 8221, d6190: 0, d91: 0, total: 45082 },
+      { name: 'Wellness Tree #4', color: '#FB923C', current: 15200, d130: 11800, d3160: 9400, d6190: 5100, d91: 2800, total: 44300 },
+      { name: 'Harbor Health Inc', color: '#FACC15', current: 16700, d130: 9300, d3160: 5800, d6190: 2400, d91: 800, total: 35000 },
+    ];
+
+    function getHeatColor(value, maxVal) {
+      if (value === 0) return 'background: var(--bg-card); color: var(--text-tertiary);';
+      const ratio = value / maxVal;
+      if (ratio < 0.1) return 'background: rgba(52, 211, 153, 0.12); color: #7DDEB8;';
+      if (ratio < 0.2) return 'background: rgba(52, 211, 153, 0.25); color: #5ECFA2;';
+      if (ratio < 0.35) return 'background: rgba(163, 230, 53, 0.25); color: #B8E86A;';
+      if (ratio < 0.5) return 'background: rgba(250, 204, 21, 0.3); color: #E8C94D;';
+      if (ratio < 0.7) return 'background: rgba(249, 115, 60, 0.35); color: #F09060;';
+      return 'background: rgba(244, 63, 94, 0.4); color: #F47088;';
+    }
+
+    function formatCurrency(val) {
+      if (val === 0) return '—';
+      if (val >= 1000) return '$' + (val / 1000).toFixed(1) + 'K';
+      return '$' + val.toLocaleString();
+    }
+
+    function buildDemoHeatmap() {
+      const container = document.getElementById('demoHeatmap');
+      if (!container) return;
+
+      // Find max value for color scaling
+      const allValues = demoData.flatMap(d => [d.current, d.d130, d.d3160, d.d6190, d.d91]);
+      const maxVal = Math.max(...allValues);
+
+      // Headers
+      const headers = ['Retailer', 'Current', '1–30 Days', '31–60 Days', '61–90 Days', '91+ Days', 'Total'];
+      headers.forEach(h => {
+        const el = document.createElement('div');
+        el.className = 'demo-heatmap__header';
+        el.textContent = h;
+        container.appendChild(el);
+      });
+
+      // Data rows
+      demoData.forEach((row, i) => {
+        // Name cell
+        const nameEl = document.createElement('div');
+        nameEl.className = 'demo-heatmap__name';
+        nameEl.innerHTML = `<span class="demo-heatmap__name-dot" style="background: ${row.color};"></span>${row.name}`;
+        container.appendChild(nameEl);
+
+        // Value cells
+        const vals = [row.current, row.d130, row.d3160, row.d6190, row.d91];
+        vals.forEach((val, j) => {
+          const cell = document.createElement('div');
+          cell.className = 'demo-heatmap__cell';
+          cell.style.cssText = getHeatColor(val, maxVal);
+          cell.textContent = formatCurrency(val);
+          container.appendChild(cell);
+        });
+
+        // Total cell
+        const totalEl = document.createElement('div');
+        totalEl.className = 'demo-heatmap__total';
+        totalEl.textContent = formatCurrency(row.total);
+        container.appendChild(totalEl);
+      });
+    }
+
+    buildDemoHeatmap();
+
+    // ============================================
+    // SMOOTH SCROLL for anchor links
+    // ============================================
+    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+      anchor.addEventListener('click', function(e) {
+        const target = document.querySelector(this.getAttribute('href'));
+        if (target) {
+          e.preventDefault();
+          target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
+    });
+  </script>
+
+</body>
+</html>
